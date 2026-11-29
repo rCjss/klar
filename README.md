@@ -6,10 +6,11 @@ Minimalistische Menüleisten-App für macOS: Zwischenablage-Verlauf, Diktat mit 
 Meeting-Transkription mit Zusammenfassung, GIF-Suche, Bildschirmaufnahme mit Systemton und
 „Cocaine“ zum Wachhalten. Schwarz-Weiß, viel Weißraum, keine Deko.
 
-Aktuelle Version: 0.4.0 – siehe [CHANGELOG](CHANGELOG.md).
+Aktuelle Version: 0.5.0 – siehe [CHANGELOG](CHANGELOG.md).
 
-Eine Windows-Fassung mit gleichem Funktionsumfang liegt unter [windows/](windows/README.md), eine
-iPhone-App zum Diktieren unter [ios/](ios/README.md).
+Eine Windows-Fassung mit gleichem Funktionsumfang liegt unter [windows/](windows/README.md). Apps fürs
+Diktieren und Meetings gibt es fürs iPhone unter [ios/](ios/README.md) und für Android unter
+[android/](android/README.md).
 
 Klar ist ein privates Projekt und wird hier öffentlich und kostenlos bereitgestellt. Wenn dir die App gefällt, freue ich mich über einen ⭐ Stern für dieses Repository
 oder ein Follow – das ist die Währung auf GitHub und hilft anderen, Klar zu finden.

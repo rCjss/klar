@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sprachmodelle (bis 1,1 GB) nicht sichern – sie lassen sich jederzeit neu laden. -->
+<full-backup-content>
+    <exclude domain="file" path="models/" />
+</full-backup-content>

@@ -2,6 +2,15 @@
 
 Alle nennenswerten Änderungen an Klar. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## 0.5.0 – 2026-11-29
+
+### Neu
+- **Android-App** unter `android/` (Kotlin, Compose): Diktat und Meetings wie auf dem iPhone, Erkennung über
+  Parakeet (Standard), Whisper Large-v3, Whisper Large-v3 Turbo oder die Android-Spracherkennung, fünf Sprachen.
+  Meetings laufen als Vordergrunddienst bei ausgeschaltetem Bildschirm weiter. Whisper läuft über whisper.cpp und
+  ist auf dem Telefon deutlich langsamer als Parakeet; auf Prozessoren älter als etwa 2019 ist es gesperrt.
+  Installation per APK aus dem Release. Gebaut und mit echter Erkennung im Emulator geprüft per GitHub-Workflow.
+
 ## 0.4.0 – 2026-11-28
 
 ### Neu

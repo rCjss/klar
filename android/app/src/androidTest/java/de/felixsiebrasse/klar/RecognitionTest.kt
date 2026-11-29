@@ -22,9 +22,14 @@ class RecognitionTest {
         assertTrue("Download fehlgeschlagen: ${Klar.models.state.value.error}", Klar.models.ensure(model))
         val samples = Wav.read16k(URL("$wavs$language.wav").readBytes())
         assertTrue(samples.size > 16000)
+        // Erst laden (einmalig je Modell), dann die eigentliche Erkennung messen.
+        val loading = System.nanoTime()
+        Recognizer.transcribe(Klar.models.path(model), FloatArray(16000), language)
         val started = System.nanoTime()
         val text = Recognizer.transcribe(Klar.models.path(model), samples, language)
-        println("KLARTEST ${model.label} $language (${"%.1f".format((System.nanoTime() - started) / 1e9)} s): $text")
+        val seconds = samples.size / 16000.0
+        println("KLARTEST ${model.label} $language: Laden ${"%.1f".format((started - loading) / 1e9)} s, " +
+            "${"%.1f".format(seconds)} s Ton in ${"%.1f".format((System.nanoTime() - started) / 1e9)} s erkannt: $text")
         assertTrue("${model.label} $language: „$text“", (text ?: "").split(' ').count { it.isNotBlank() } >= 3)
     }
 

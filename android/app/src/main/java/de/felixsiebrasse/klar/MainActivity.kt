@@ -288,6 +288,7 @@ private fun SettingsScreen(done: () -> Unit) {
         val note = when {
             model == null -> "Die Spracherkennung von Android (falls vorhanden, auf dem Gerät). Der Text erscheint schon beim Sprechen."
             !model.supports(language.code) -> "${model.label} kennt kein ${language.name}. Für ${language.name} bitte ein Whisper-Modell wählen."
+            model.kind == ModelKind.WHISPER && !WhisperSupport.supported -> "Für Whisper ist der Prozessor dieses Telefons zu alt. Bitte Parakeet oder Android wählen."
             model.id == SpeechModels.largeV3.id -> "Das genaueste Modell. Braucht viel Arbeitsspeicher und Rechenzeit – empfohlen für neuere Telefone mit mindestens 8 GB."
             model.id == SpeechModels.parakeetV3.id -> "Sehr schnell, mit Satzzeichen. Erkennt 25 europäische Sprachen von selbst, aber kein Türkisch."
             else -> "Fast so genau wie Large-v3, aber deutlich schneller. Der Text erscheint nach jeder Sprechpause."

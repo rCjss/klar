@@ -45,6 +45,9 @@ object Recognition {
         val model = settings.localModel
         if (model != null) {
             if (!model.supports(language.code)) throw RecognitionProblem("${model.label} kennt kein ${language.name}. Bitte ein Whisper-Modell wählen.")
+            if (model.kind == ModelKind.WHISPER && !WhisperSupport.supported) {
+                throw RecognitionProblem("Für Whisper ist der Prozessor dieses Telefons zu alt. Bitte Parakeet oder Android wählen.")
+            }
             val store = Klar.models
             if (!store.isDownloaded(model)) {
                 status("Sprachmodell wird geladen …")

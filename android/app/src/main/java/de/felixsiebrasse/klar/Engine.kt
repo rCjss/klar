@@ -116,7 +116,22 @@ class ModelStore(val directory: File) {
 
 // MARK: Erkennung
 
-/** Brücke zu whisper.cpp (app/src/main/cpp/whisper_jni.c). */
+/** Prüft den Prozessor, ohne die Bibliothek zu laden. */
+object WhisperSupport {
+    /** whisper.cpp ist für arm64 mit Skalarprodukt- und FP16-Befehlen übersetzt (siehe CMakeLists.txt). Fehlen sie
+     *  (sehr alte Telefone), darf die Bibliothek nicht geladen werden – sie würde abstürzen. */
+    val supported: Boolean by lazy {
+        val abi = android.os.Build.SUPPORTED_ABIS.firstOrNull() ?: ""
+        if (abi != "arm64-v8a") return@lazy true
+        val features = try {
+            File("/proc/cpuinfo").readLines().firstOrNull { it.startsWith("Features") } ?: ""
+        } catch (e: Exception) { "" }
+        features.split(' ', '\t').let { "asimddp" in it && "fphp" in it }
+    }
+
+}
+
+/** Brücke zu whisper.cpp (app/src/main/cpp/whisper_jni.c). Erst nach WhisperSupport.supported benutzen. */
 object WhisperNative {
     init { System.loadLibrary("klarwhisper") }
     external fun open(path: String): Long
@@ -137,7 +152,8 @@ object Recognizer {
     /** Während eines Meetings nicht freigeben. */
     @Volatile var keepLoaded = false
 
-    private val threads get() = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(2, 4)
+    /** Telefone haben meist vier schnelle Kerne. */
+    private val threads get() = Runtime.getRuntime().availableProcessors().coerceIn(2, 4)
 
     fun warmUp(path: String) { scope.launch { load(path) } }
 
@@ -184,6 +200,7 @@ object Recognizer {
             config.decodingMethod = "greedy_search"
             parakeet = try { OfflineRecognizer(null, config) } catch (e: Throwable) { null }
         } else {
+            if (!WhisperSupport.supported) return false
             whisper = WhisperNative.open(path)
         }
         if (whisper == 0L && parakeet == null) return false

@@ -53,7 +53,8 @@ class AppSettings(private val prefs: SharedPreferences) {
 
     private val _values = MutableStateFlow(
         Values(
-            engine = prefs.getString("engine", SpeechModels.standard.id)!!.let { if (it == SYSTEM) it else SpeechModels.find(it).id },
+            // Auf Android ist Parakeet Standard: auf dem Telefon um ein Vielfaches schneller als Whisper.
+            engine = prefs.getString("engine", SpeechModels.parakeetV3.id)!!.let { if (it == SYSTEM) it else SpeechModels.find(it).id },
             localeId = SpeechLanguage.find(prefs.getString("locale", java.util.Locale.getDefault().toLanguageTag())).id,
             copyAfterDictation = prefs.getBoolean("copyAfterDictation", true),
         )

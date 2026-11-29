@@ -21,7 +21,8 @@ kann derzeit kein Deutsch.
 1. Im [Release](https://github.com/rCjss/klar/releases/latest) `Klar-<Version>-android.apk` auf dem Telefon laden.
 2. Antippen. Android fragt einmal, ob der Browser bzw. die Dateien-App Apps installieren darf – erlauben.
 3. Klar öffnen, Mikrofon und Mitteilungen erlauben, unter „Einstellungen“ Sprache und Modell wählen.
-   Empfohlen: Whisper Large-v3 Turbo oder Parakeet; das Modell wird beim ersten Mal geladen (WLAN empfohlen).
+   Standard ist Parakeet (schnell, 671 MB); das Modell wird beim ersten Mal geladen (WLAN empfohlen).
+   Whisper kann zusätzlich Türkisch, ist auf dem Telefon aber deutlich langsamer.
 
 Updates lassen sich einfach drüberinstallieren. Voraussetzung: Android 10 oder neuer, 64 Bit.
 

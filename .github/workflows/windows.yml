@@ -93,6 +93,23 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "Selbsttest: $($p.ExitCode) Fehler." }
           if (-not (Select-String -Path $report -Pattern 'Spracherkennung.*„' -Quiet)) { throw 'Parakeet hat keinen Text erkannt.' }
 
+      # Benutzerordner wie C:\Users\Jörg: sherpa-onnx bekommt Pfade als ANSI-Text und fand das Modell dort nicht.
+      - name: Selbsttest mit Parakeet in einem Ordner mit Umlauten
+        env:
+          KLAR_SELFTEST_WAV: ${{ runner.temp }}\test.wav
+          KLAR_SELFTEST_LANG: en
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'Jörg Müßig\parakeet'
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          Copy-Item "$env:RUNNER_TEMP\parakeet\*" $dir
+          $env:KLAR_SELFTEST_MODEL = $dir
+          $report = "$env:RUNNER_TEMP\klar-selftest-umlaut.txt"
+          $p = Start-Process -FilePath dist/Klar/Klar.exe -ArgumentList '--selftest', "`"$report`"" -PassThru
+          if (-not $p.WaitForExit(300000)) { $p.Kill(); throw 'Selbsttest hängt.' }
+          if (Test-Path $report) { Get-Content $report -Encoding UTF8 } else { throw 'Kein Bericht geschrieben – Klar ist beim Start abgestürzt.' }
+          if ($p.ExitCode -ne 0) { throw "Selbsttest: $($p.ExitCode) Fehler." }
+          if (-not (Select-String -Path $report -Pattern 'Spracherkennung.*„' -Quiet)) { throw 'Parakeet hat im Umlaut-Ordner keinen Text erkannt.' }
+
       - name: Starttest (normaler Start im Hintergrund)
         run: |
           $p = Start-Process -FilePath dist/Klar/Klar.exe -ArgumentList '--hidden' -PassThru

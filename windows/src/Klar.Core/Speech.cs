@@ -828,13 +828,17 @@ public sealed class ParakeetTranscriber(string modelDirectory) : ILocalTranscrib
 
     private OfflineRecognizer Load()
     {
+        // sherpa-onnx übergibt Pfade als ANSI-Text: Umlaute oder andere Sonderzeichen im Benutzerordner
+        // (C:\Users\Jörg\…) kommen dort verstümmelt an, die Dateien werden nicht gefunden.
+        var directory = NativePath.AsciiSafe(ModelPath);
+        if (directory.Any(c => c > 127)) directory = NativePath.MirrorToAsciiFolder(ModelPath, "Parakeet");
         var config = new OfflineRecognizerConfig();
         config.FeatConfig.SampleRate = Resampler.TargetRate;
         config.FeatConfig.FeatureDim = 80;
-        config.ModelConfig.Transducer.Encoder = Path.Combine(ModelPath, "encoder.int8.onnx");
-        config.ModelConfig.Transducer.Decoder = Path.Combine(ModelPath, "decoder.int8.onnx");
-        config.ModelConfig.Transducer.Joiner = Path.Combine(ModelPath, "joiner.int8.onnx");
-        config.ModelConfig.Tokens = Path.Combine(ModelPath, "tokens.txt");
+        config.ModelConfig.Transducer.Encoder = Path.Combine(directory, "encoder.int8.onnx");
+        config.ModelConfig.Transducer.Decoder = Path.Combine(directory, "decoder.int8.onnx");
+        config.ModelConfig.Transducer.Joiner = Path.Combine(directory, "joiner.int8.onnx");
+        config.ModelConfig.Tokens = Path.Combine(directory, "tokens.txt");
         config.ModelConfig.ModelType = "nemo_transducer";
         config.ModelConfig.Provider = "cpu";
         config.ModelConfig.NumThreads = Threads;
@@ -845,7 +849,19 @@ public sealed class ParakeetTranscriber(string modelDirectory) : ILocalTranscrib
         {
             if (!File.Exists(file)) throw new FileNotFoundException("Parakeet-Modell unvollständig.", file);
         }
-        return new OfflineRecognizer(config);
+        var recognizer = new OfflineRecognizer(config);
+        // Scheitert das Laden, meldet sherpa-onnx keinen Fehler, sondern liefert ein leeres Objekt –
+        // das fällt erst beim Ergebnis als NullReferenceException auf. Deshalb hier gleich prüfen.
+        using (var probe = recognizer.CreateStream())
+        {
+            if (probe.Handle != IntPtr.Zero) return recognizer;
+        }
+        recognizer.Dispose();
+        throw new InvalidOperationException(directory.Any(c => c > 127)
+            ? "Parakeet kann den Modellordner nicht öffnen, weil sein Pfad Sonderzeichen enthält (" + ModelPath +
+              "). Bitte Whisper wählen oder den Benutzerordner ohne Umlaute verwenden."
+            : "Parakeet-Modell konnte nicht geladen werden – vermutlich ist der Download beschädigt. " +
+              "Bitte das Modell in den Einstellungen löschen und neu laden oder Whisper wählen.");
     }
 
     /// <param name="language">Wird nicht gebraucht – Parakeet erkennt die Sprache selbst.</param>
@@ -864,6 +880,7 @@ public sealed class ParakeetTranscriber(string modelDirectory) : ILocalTranscrib
                 var input = new float[samples.Length + Resampler.TargetRate / 4];
                 samples.CopyTo(input, 0);
                 using var stream = _recognizer.CreateStream();
+                if (stream.Handle == IntPtr.Zero) throw new InvalidOperationException("Parakeet-Erkennung nicht verfügbar.");
                 stream.AcceptWaveform(Resampler.TargetRate, input);
                 _recognizer.Decode(stream);
                 return (stream.Result.Text ?? "").Trim();
@@ -894,4 +911,39 @@ public sealed class ParakeetTranscriber(string modelDirectory) : ILocalTranscrib
         }
         finally { _gate.Release(); }
     }
+}
+
+/// <summary>Pfade für native Bibliotheken, die nur ANSI-Text verstehen.</summary>
+internal static class NativePath
+{
+    /// <summary>Gibt bei Sonderzeichen den kurzen 8.3-Pfad von Windows zurück (C:\Users\JRG~1\…), sonst den Pfad selbst.
+    /// Ist die Kurzform auf dem Laufwerk abgeschaltet, bleibt der ursprüngliche Pfad stehen.</summary>
+    public static string AsciiSafe(string path)
+    {
+        if (!OperatingSystem.IsWindows() || path.All(c => c <= 127)) return path;
+        var buffer = new StringBuilder(1024);
+        var length = GetShortPathNameW(path, buffer, buffer.Capacity);
+        return length > 0 && length < buffer.Capacity ? buffer.ToString() : path;
+    }
+
+    /// <summary>Notlösung, wenn die Kurzform abgeschaltet ist: Kopiert den Ordner einmalig nach C:\ProgramData\Klar\…
+    /// (ohne Sonderzeichen) und gibt diesen Pfad zurück. Vorhandene Dateien gleicher Größe werden nicht erneut kopiert.</summary>
+    public static string MirrorToAsciiFolder(string directory, string name)
+    {
+        var target = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Klar", name);
+        if (target.Any(c => c > 127)) return directory;
+        Directory.CreateDirectory(target);
+        foreach (var file in Directory.GetFiles(directory))
+        {
+            var copy = Path.Combine(target, Path.GetFileName(file));
+            if (File.Exists(copy) && new FileInfo(copy).Length == new FileInfo(file).Length) continue;
+            File.Copy(file, copy + ".part", overwrite: true);
+            File.Move(copy + ".part", copy, overwrite: true);
+        }
+        Log.Write($"Modellpfad mit Sonderzeichen – Kopie unter {target} wird verwendet.");
+        return target;
+    }
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
+    private static extern uint GetShortPathNameW(string longPath, StringBuilder shortPath, int bufferLength);
 }
